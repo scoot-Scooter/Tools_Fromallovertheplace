@@ -1,0 +1,61 @@
+Check listening ports and services
+ss -tulnp
+
+Check processes in LISTEN state
+lsof -i -P -n | grep LISTEN
+
+Check SSH service status
+systemctl status ssh --no-pager
+
+Stop SSH service now
+sudo systemctl stop ssh
+
+Disable SSH service at boot
+sudo systemctl disable ssh
+
+Check firewall state
+sudo ufw status verbose
+
+Check current logged-in sessions
+who
+
+Check active session summary
+w
+
+Check recent login history
+last -a | head
+
+Check recent account login records
+lastlog | head
+
+Check top CPU processes
+ps aux --sort=-%cpu | head
+
+Check top memory processes
+ps aux --sort=-%mem | head
+
+Check common lab processes
+ps aux | grep -E 'python3 -m http\.server|python -m SimpleHTTPServer|[ /]nc[ $-]|socat|msfconsole|msfvenom|ssh .*(-L|-R|-D)' | grep -v grep
+
+Stop python HTTP servers
+sudo pkill -f "python3 -m http.server"
+sudo pkill -f "python -m SimpleHTTPServer"
+
+Stop netcat processes
+sudo pkill -x nc
+sudo pkill -x ncat
+
+Stop socat processes
+sudo pkill -x socat
+
+Stop Metasploit processes
+sudo pkill -f msfconsole
+sudo pkill -f msfrpcd
+sudo pkill -f ruby.*metasploit
+
+Final pre-shutdown quick audit
+ss -tulnp
+systemctl status ssh --no-pager
+sudo ufw status verbose
+who
+w

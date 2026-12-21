@@ -1,0 +1,93 @@
+#Run a standard snapshot backup:
+sudo ./host-backup.sh --backup-root /mnt/backup_ssd
+
+#Include specific mountpoints
+sudo ./host-backup.sh --backup-root /mnt/backup_ssd --include-mounts /,/home,/var/lib/docker
+
+#Create compressed raw images as well:
+sudo ./host-backup.sh --backup-root /mnt/backup_ssd --include-mounts /,/home,/var/lib/docker
+
+#BEFORE MAJOR CHANGES:
+
+sudo ./host-backup.sh --backup-root /mnt/backup_ssd
+
+#Before REIMAGING
+sudo ./host-backup.sh --backup-root /mnt/backup_ssd --image-targets /dev/nvme0n1
+
+#Monthly
+sudo ./host-backup.sh --backup-root /mnt/backup_ssd
+
+#Restore Examples
+sudo cp -a /mnt/backup_ssd/snapshots/latest/rootfs/etc/fstab /etc/fstab
+
+#Restore a home directory subset
+sudo rsync -aHAX /mnt/backup_ssd/snapshots/latest/home/youruser/Documents/ /home/youruser/Documents/
+
+#Restore a full disk image:
+sudo zstd -dc /mnt/backup_ssd/images/2026-03-25_120000/nvme0n1.img.zst | sudo dd of=/dev/nvme0n1 bs=64M status=progress conv=fsync
+
+#SYSTEMd timer option
+#Install helper units:
+sudo ./host-backup.sh --backup-root /mnt/backup_ssd --install-systemd --no-snapshot --no-metadata
+sudo systemctl enable --now host-backup.timer
+systemctl list-timers | grep host-backup
+
+#ITINERARY 
+#1. Identify and mount the backup SSD
+lsblk -o NAME,PATH,SIZE,FSTYPE,LABEL,UUID,MOUNTPOINTS
+sudo mkdir -p /mnt/backup_ssd
+sudo mount /dev/sdX1 /mnt/backup_ssd
+df -h /mnt/backup_ssd
+
+#First routine snapshot
+sudo ./host-backup.sh --backup-root /mnt/backup_ssd
+
+#Snapshot + selected mounts
+sudo ./host-backup.sh --backup-root /mnt/backup_ssd --include-mounts /,/home,/srv,/var/lib/docker
+
+#Pre-reImage or full host capture
+sudo ./host-backup.sh --backup-root /mnt/backup_ssd --image-targets /dev/nvme0n1
+
+#Review results
+find /mnt/backup_ssd -maxdepth 2 -type d | sort
+ls -lh /mnt/backup_ssd/images/* 2>/dev/null
+
+#Optional monthly automation with systemd
+sudo ./host-backup.sh --backup-root /mnt/backup_ssd --install-systemd --no-snapshot --no-metadata
+sudo systemctl enable --now host-backup.timer
+systemctl status host-backup.timer
+
+#Then edit the service if you want different arguments:
+sudo nano /etc/systemd/system/host-backup.service
+sudo systemctl daemon-reload
+sudo systemctl restart host-backup.timer
+
+#Optional cron instead:
+sudo ./host-backup.sh --backup-root /mnt/backup_ssd --install-cron --no-snapshot --no-metadata
+cat /etc/cron.d/host-backup
+
+#User files
+sudo cp -a /mnt/backup_ssd/snapshots/latest/rootfs/etc/hosts /etc/hosts
+
+#Full image restore
+sudo zstd -dc /mnt/backup_ssd/images/TIMESTAMP/nvme0n1.img.zst | sudo dd of=/dev/nvme0n1 bs=64M status=progress conv=fsync
+
+
+#Other
+
+#For normal regular backups to the external ssd:
+sudo ./host-backup.sh --backup-root /mnt/backup_ssd
+
+#For fuller host backup including Docker data:
+sudo ./host-backup.sh --backup-root /mnt/backup_ssd --include-mounts /,/home,/srv,/var/lib/docker
+
+#Before reimaging or doing risky changes:
+sudo ./host-backup.sh --backup-root /mnt/backup_ssd --image-targets /dev/nvme0n1
+
+#Optional automation:
+sudo ./host-backup.sh --backup-root /mnt/backup_ssd --image-targets /dev/nvme0n1
+
+#Cron install
+sudo ./host-backup.sh --backup-root /mnt/backup_ssd --install-cron --no-snapshot --no-metadata
+
+

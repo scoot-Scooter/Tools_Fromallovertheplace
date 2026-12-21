@@ -1,0 +1,78 @@
+import requests
+from bs4 import BeautifulSoup
+from urllib.parse import urljoin, urlparse
+
+def get_all_links(url):
+    """
+    Fetches the content of a given URL and extracts all hyperlinks.
+
+    Args:
+        url (str): The URL to scrape.
+
+    Returns:
+        list: A list of absolute URLs found on the page, or None if an error occurs.
+    """
+    print(f"Attempting to fetch and parse: {url}")
+    try:
+        # Send a GET request to the URL
+        response = requests.get(url, timeout=10) # Set a timeout for the request
+        response.raise_for_status() # Raise an HTTPError for bad responses (4xx or 5xx)
+
+        # Parse the HTML content using BeautifulSoup
+        soup = BeautifulSoup(response.text, 'html.parser')
+
+        # Find all 'a' tags (hyperlinks)
+        links = []
+        for a_tag in soup.find_all('a', href=True):
+            href = a_tag['href']
+            # Convert relative URLs to absolute URLs
+            absolute_url = urljoin(url, href)
+            # Basic validation to ensure it's a valid URL scheme (http, https)
+            parsed_absolute_url = urlparse(absolute_url)
+            if parsed_absolute_url.scheme in ['http', 'https']:
+                links.append(absolute_url)
+        return links
+    except requests.exceptions.RequestException as e:
+        print(f"Error fetching {url}: {e}")
+        return None
+    except Exception as e:
+        print(f"An unexpected error occurred: {e}")
+        return None
+
+def main():
+    """
+    Main function to prompt the user for URLs and display the scraped links.
+    """
+    print("Welcome to the Web Link Scraper!")
+    print("Enter 'quit' to exit.")
+
+    while True:
+        user_input_url = input("\nEnter the URL you want to scrape (e.g., https://www.example.com): ").strip()
+
+        if user_input_url.lower() == 'quit':
+            print("Exiting scraper. Goodbye!")
+            break
+
+        if not user_input_url:
+            print("URL cannot be empty. Please try again.")
+            continue
+
+        # Add http:// if no scheme is provided, for basic usability
+        if not user_input_url.startswith('http://') and not user_input_url.startswith('https://'):
+            user_input_url = 'http://' + user_input_url
+            print(f"Prepending 'http://' to URL: {user_input_url}")
+
+        scraped_links = get_all_links(user_input_url)
+
+        if scraped_links:
+            print(f"\nFound {len(scraped_links)} links on {user_input_url}:")
+            for i, link in enumerate(scraped_links):
+                print(f"{i+1}. {link}")
+        elif scraped_links is not None: # Means no links were found, but no error occurred
+            print(f"No links found on {user_input_url}.")
+        # If scraped_links is None, an error message was already printed by get_all_links
+
+if __name__ == "__main__":
+    main()
+
+    

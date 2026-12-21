@@ -1,0 +1,39 @@
+Commands
+
+Run these in Command Prompt as Administrator or Windows Terminal (Admin).
+
+1) Create your private admin account
+net user PCOwnerAdmin *
+net localgroup Administrators PCOwnerAdmin /add
+
+This creates the account password interactively and adds it to the local Administrators group. net user and net localgroup are the built-in commands for local account and group management.
+
+2) Create the renter account
+net user RentalUser *
+
+That creates a normal local account with a password.
+
+3) Make sure the renter is not an admin
+net localgroup Administrators RentalUser /delete
+net localgroup Users RentalUser /add
+
+Even if the account was accidentally elevated earlier, this removes it from local admins and ensures it is in the standard Users group.
+
+4) Check the result
+net user
+net localgroup Administrators
+net localgroup Users
+
+This lets you verify that:
+
+your admin account is in Administrators
+
+the renter is only in Users
+
+5) Disable the built-in Administrator account
+
+Do this after your own admin account works.
+
+net user Administrator /active:no
+
+Microsoft documents enabling/disabling the built-in Administrator account; keeping it disabled reduces unnecessary exposure.
